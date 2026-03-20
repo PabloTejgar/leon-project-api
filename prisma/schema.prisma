@@ -1,13 +1,88 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(150)
+  password  String   @db.VarChar(255)
+  role      String?  @default("admin") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model BlogPost {
+  id        BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  title     String        @db.VarChar(255)
+  excerpt   String?       @db.Text
+  tag       String?       @db.VarChar(100)
+  imageUrl  String?       @map("image_url") @db.VarChar(500)
+  content   String        @db.LongText
+  category  String?       @db.VarChar(100)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  comments  BlogComment[]
+
+  @@map("blog_posts")
+}
+
+model BlogComment {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  postId     BigInt   @map("post_id") @db.UnsignedBigInt
+  authorName String   @map("author_name") @db.VarChar(100)
+  content    String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  post BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@map("blog_comments")
+}
+
+model ForumThread {
+  id         BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  title      String         @db.VarChar(255)
+  content    String         @db.Text
+  authorName String         @map("author_name") @db.VarChar(100)
+  approved   Boolean        @default(false)
+  createdAt  DateTime       @default(now()) @map("created_at")
+  messages   ForumMessage[]
+
+  @@index([approved])
+  @@map("forum_threads")
+}
+
+model ForumMessage {
+  id         BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  threadId   BigInt      @map("thread_id") @db.UnsignedBigInt
+  content    String      @db.Text
+  authorName String      @map("author_name") @db.VarChar(100)
+  approved   Boolean     @default(false)
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  thread ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+  @@index([approved])
+  @@map("forum_messages")
+}
+
+model ContactMessage {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name      String   @db.VarChar(100)
+  email     String   @db.VarChar(150)
+  message   String   @db.Text
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([isRead])
+  @@map("contact_messages")
 }
